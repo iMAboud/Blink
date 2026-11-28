@@ -369,6 +369,7 @@ namespace ShareX
             IgnoreHotkeyWarning = CLI.IsCommandExist("NoHotkeys");
 
             CreateParentFolders();
+            ShareX.OCR.PaddleOCREngine.AdditionalModelsFolder = ModelsFolder;
             RegisterExtensions();
             CheckPuushMode();
             DebugWriteFlags();

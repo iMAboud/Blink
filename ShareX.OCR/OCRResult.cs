@@ -118,7 +118,9 @@ public sealed class OCRResult
     private static OCRTextLine CreateLine(List<OCRTextRegion> group)
     {
         List<OCRTextRegion> ordered = [.. group.OrderBy(region => region.Bounds.Left)];
-        string text = string.Join(" ", ordered.Select(region => region.Text));
+        string text = ordered.Count > 1 && OCRTextOrder.IsRtlLine([.. ordered.Select(region => region.Text)])
+            ? OCRTextOrder.OrderVisualRtlWords([.. ordered.Select(region => region.Text)])
+            : string.Join(" ", ordered.Select(region => region.Text));
 
         SKRect bounds = ordered[0].Bounds;
         foreach (OCRTextRegion region in ordered)

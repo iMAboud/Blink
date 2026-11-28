@@ -45,6 +45,7 @@ internal sealed class TextRecognizer : IDisposable
     private readonly string _inputName;
     private readonly int _inputHeight;
     private readonly int _minInputWidth;
+    private readonly bool _reverseRtl;
     // Index 0 is the CTC blank, followed by the dictionary and a space.
     private readonly string[] _characters;
 
@@ -62,6 +63,8 @@ internal sealed class TextRecognizer : IDisposable
         List<string> imageShape = config.GetList("image_shape");
         _inputHeight = imageShape.Count == 3 && int.TryParse(imageShape[1], out int height) ? height : 48;
         _minInputWidth = imageShape.Count == 3 && int.TryParse(imageShape[2], out int width) ? width : 320;
+        _reverseRtl = Path.GetFileName(modelFolder).Contains("arabic", StringComparison.OrdinalIgnoreCase) ||
+            (config.GetScalar("model_name")?.Contains("arabic", StringComparison.OrdinalIgnoreCase) ?? false);
 
         _session = new InferenceSession(TextDetector.GetModelPath(modelFolder), sessionOptions);
         _inputName = _session.InputMetadata.Keys.First();
@@ -141,7 +144,13 @@ internal sealed class TextRecognizer : IDisposable
             previous = best;
         }
 
-        return (text.ToString(), scoreCount > 0 ? scoreSum / scoreCount : 0);
+        string decoded = text.ToString();
+        if (_reverseRtl)
+        {
+            decoded = OCRTextOrder.ReorderVisualRtlLine(decoded);
+        }
+
+        return (decoded, scoreCount > 0 ? scoreSum / scoreCount : 0);
     }
 
     // Where to sample a box from: its origin corner and the edges that become the line's x and y axes.

@@ -52,6 +52,10 @@ public sealed class PaddleOCREngine : IDisposable
 
     private readonly TextDetector _detector;
     private readonly TextRecognizer _recognizer;
+    private readonly List<string> _companionRecognitionFolders;
+    private readonly Lock _companionLock = new();
+    private List<TextRecognizer>? _companionRecognizers;
+    private bool _disposed;
 
     // The folders of the models in use.
     public string DetectionModelFolder { get; }
@@ -59,6 +63,7 @@ public sealed class PaddleOCREngine : IDisposable
 
     // The models are copied next to the application under this folder.
     public static string DefaultModelsFolder => Path.Combine(AppContext.BaseDirectory, "Models");
+    public static string? AdditionalModelsFolder { get; set; }
 
     // Loading the models takes a moment, so one engine is kept for the life of the process.
     public static PaddleOCREngine Shared
@@ -67,20 +72,23 @@ public sealed class PaddleOCREngine : IDisposable
         {
             lock (SharedLock)
             {
-                return _shared ??= new PaddleOCREngine(DefaultModelsFolder);
+                return _shared ??= new PaddleOCREngine(DefaultModelsFolder, AdditionalModelsFolder);
             }
         }
     }
 
     public PaddleOCREngine(string modelsFolder)
+        : this(modelsFolder, [])
     {
-        using SessionOptions sessionOptions = new()
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
-        };
+    }
 
-        DetectionModelFolder = FindModelFolder(modelsFolder, DetectionModelNames, BuiltInDetectionModelName);
-        RecognitionModelFolder = FindModelFolder(modelsFolder, RecognitionModelNames, BuiltInRecognitionModelName);
+    public PaddleOCREngine(string modelsFolder, params string?[] additionalModelsFolders)
+    {
+        using SessionOptions sessionOptions = CreateSessionOptions();
+
+        DetectionModelFolder = FindModelFolder(modelsFolder, DetectionModelNames, BuiltInDetectionModelName, additionalModelsFolders);
+        RecognitionModelFolder = FindModelFolder(modelsFolder, RecognitionModelNames, BuiltInRecognitionModelName, additionalModelsFolders);
+        _companionRecognitionFolders = FindCompanionRecognitionFolders(modelsFolder, RecognitionModelFolder, additionalModelsFolders);
         _detector = new TextDetector(DetectionModelFolder, sessionOptions);
 
         try
@@ -94,24 +102,119 @@ public sealed class PaddleOCREngine : IDisposable
         }
     }
 
+    private static SessionOptions CreateSessionOptions() => new()
+    {
+        GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+        LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR
+    };
+
     // Returns the first model in the list that has both its files. When none does, the built-in one is returned, so
     // loading it reports that model as missing.
-    private static string FindModelFolder(string modelsFolder, string[] modelNames, string builtInModelName)
+    private static string FindModelFolder(string modelsFolder, string[] modelNames, string builtInModelName, params string?[] additionalModelsFolders)
     {
-        foreach (string modelName in modelNames)
+        foreach (string folderRoot in EnumerateModelRoots(modelsFolder, additionalModelsFolders))
         {
-            foreach (string folderName in (string[])[modelName, modelName + DownloadFolderSuffix])
+            foreach (string modelName in modelNames)
             {
-                string folder = Path.Combine(modelsFolder, folderName);
-
-                if (File.Exists(Path.Combine(folder, "inference.onnx")) && File.Exists(Path.Combine(folder, "inference.yml")))
+                foreach (string folderName in (string[])[modelName, modelName + DownloadFolderSuffix])
                 {
-                    return folder;
+                    string folder = Path.Combine(folderRoot, folderName);
+
+                    if (HasModelFiles(folder))
+                    {
+                        return folder;
+                    }
                 }
             }
         }
 
         return Path.Combine(modelsFolder, builtInModelName);
+    }
+
+    private static List<string> FindCompanionRecognitionFolders(string modelsFolder, string primaryRecognitionFolder, params string?[] additionalModelsFolders)
+    {
+        string primaryFullPath = Path.GetFullPath(primaryRecognitionFolder);
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase) { primaryFullPath };
+        List<string> companions = [];
+
+        foreach (string root in EnumerateModelRoots(modelsFolder, additionalModelsFolders))
+        {
+            if (!Directory.Exists(root))
+            {
+                continue;
+            }
+
+            foreach (string dir in Directory.EnumerateDirectories(root))
+            {
+                string name = Path.GetFileName(dir);
+                if (!name.Contains("_rec", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Do not load lower-tier PP-OCRv6 models as companions to the chosen PP-OCRv6 model.
+                if (DetectionModelNames.Contains(name, StringComparer.OrdinalIgnoreCase) ||
+                    RecognitionModelNames.Any(m => name.Equals(m, StringComparison.OrdinalIgnoreCase) || name.Equals(m + DownloadFolderSuffix, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                string full = Path.GetFullPath(dir);
+                if (seen.Add(full) && HasModelFiles(dir))
+                {
+                    companions.Add(dir);
+                }
+            }
+        }
+
+        return companions;
+    }
+
+    private static IEnumerable<string> EnumerateModelRoots(string primaryRoot, params string?[] additionalRoots)
+    {
+        if (additionalRoots != null)
+        {
+            foreach (string? extra in additionalRoots)
+            {
+                if (!string.IsNullOrWhiteSpace(extra))
+                {
+                    yield return extra;
+                }
+            }
+        }
+
+        yield return primaryRoot;
+    }
+
+    private static bool HasModelFiles(string folder) =>
+        File.Exists(Path.Combine(folder, "inference.onnx")) && File.Exists(Path.Combine(folder, "inference.yml"));
+
+    private List<TextRecognizer> GetCompanionRecognizers()
+    {
+        lock (_companionLock)
+        {
+            if (_companionRecognizers != null)
+            {
+                return _companionRecognizers;
+            }
+
+            List<TextRecognizer> list = [];
+            using SessionOptions sessionOptions = CreateSessionOptions();
+
+            foreach (string folder in _companionRecognitionFolders)
+            {
+                try
+                {
+                    list.Add(new TextRecognizer(folder, sessionOptions));
+                }
+                catch
+                {
+                }
+            }
+
+            _companionRecognizers = list;
+            return list;
+        }
     }
 
     public OCRResult Recognize(SKBitmap bitmap, float minScore = DefaultMinScore)
@@ -133,6 +236,38 @@ public sealed class PaddleOCREngine : IDisposable
         }
 
         (string Text, float Score)[] texts = _recognizer.Recognize(image, boxes);
+
+        if (_companionRecognitionFolders.Count > 0)
+        {
+            List<int> candidateIndices = [];
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                if (ShouldTryCompanion(boxes[i], texts[i]))
+                {
+                    candidateIndices.Add(i);
+                }
+            }
+
+            if (candidateIndices.Count > 0)
+            {
+                List<SKPoint[]> candidateBoxes = [.. candidateIndices.Select(idx => boxes[idx])];
+
+                foreach (TextRecognizer companion in GetCompanionRecognizers())
+                {
+                    (string Text, float Score)[] companionTexts = companion.Recognize(image, candidateBoxes);
+
+                    for (int j = 0; j < candidateIndices.Count; j++)
+                    {
+                        int idx = candidateIndices[j];
+                        if (ShouldPreferCompanion(texts[idx], companionTexts[j], minScore))
+                        {
+                            texts[idx] = companionTexts[j];
+                        }
+                    }
+                }
+            }
+        }
+
         List<OCRTextRegion> regions = [];
 
         for (int i = 0; i < boxes.Count; i++)
@@ -148,9 +283,55 @@ public sealed class PaddleOCREngine : IDisposable
         return new OCRResult(regions);
     }
 
+    private static bool ShouldTryCompanion(SKPoint[] box, (string Text, float Score) primary)
+    {
+        string trimmed = primary.Text.Trim();
+        if (trimmed.Length == 0 || primary.Score < 0.96f || trimmed.Contains("  ", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        float width = Math.Max(SKPoint.Distance(box[0], box[1]), SKPoint.Distance(box[3], box[2]));
+        float height = Math.Max(SKPoint.Distance(box[0], box[3]), SKPoint.Distance(box[1], box[2]));
+        return height > 0 && (width / height) > trimmed.Length * 1.1f;
+    }
+
+    private static bool ShouldPreferCompanion((string Text, float Score) primary, (string Text, float Score) companion, float minScore)
+    {
+        string companionTrimmed = companion.Text.Trim();
+        if (companionTrimmed.Length == 0 || companion.Score < minScore)
+        {
+            return false;
+        }
+
+        int companionNonLatin = OCRTextOrder.CountNonLatinNonCjkChars(companionTrimmed);
+        int primaryNonLatin = OCRTextOrder.CountNonLatinNonCjkChars(primary.Text);
+
+        if (companionNonLatin > primaryNonLatin)
+        {
+            return companionNonLatin >= 2 || primary.Score < 0.8f || string.IsNullOrWhiteSpace(primary.Text);
+        }
+
+        return string.IsNullOrWhiteSpace(primary.Text) && companion.Score >= minScore;
+    }
+
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         _detector.Dispose();
         _recognizer.Dispose();
+
+        if (_companionRecognizers != null)
+        {
+            foreach (TextRecognizer companion in _companionRecognizers)
+            {
+                companion.Dispose();
+            }
+        }
     }
 }

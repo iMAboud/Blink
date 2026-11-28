@@ -25,11 +25,15 @@
 
 using ShareX.HelpersLib;
 using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace ShareX
 {
     public class HotkeysConfig : SettingsBase<HotkeysConfig>
     {
+        [Browsable(false)]
+        public bool OcrSilentDefaultMigrated { get; set; }
+
         private List<HotkeySettings> _hotkeys;
 
         public List<HotkeySettings> Hotkeys

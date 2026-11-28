@@ -190,6 +190,7 @@ namespace ShareX
                 Settings.IsFirstTimeRun = true;
                 Settings.FirstTimeRunDate = DateTime.Now;
                 Settings.ShowStartScreen = true;
+                Settings.OcrSilentDefaultMigrated = true;
                 Settings.Save(ApplicationConfigFilePath);
             }
             else
@@ -256,6 +257,7 @@ namespace ShareX
                 {
                     HotkeysConfig.Hotkeys = HotkeyManager.GetDefaultHotkeyList();
                 }
+                HotkeysConfig.OcrSilentDefaultMigrated = true;
                 HotkeysConfig.Save(HotkeysConfigFilePath);
             }
             else
@@ -387,6 +389,17 @@ namespace ShareX
             }
 
             IntegrationHelpers.CreateEditShellContextMenuButton(false);
+
+            if (!Settings.OcrSilentDefaultMigrated)
+            {
+                if (DefaultTaskSettings?.CaptureSettings?.OCROptions != null)
+                {
+                    DefaultTaskSettings.CaptureSettings.OCROptions.Silent = false;
+                }
+
+                Settings.OcrSilentDefaultMigrated = true;
+                Settings.Save(ApplicationConfigFilePath);
+            }
         }
 
         public static void HistoryConnect()
@@ -459,6 +472,21 @@ namespace ShareX
                         SanitizeToastClickActions(taskSettings.GeneralSettings);
                     }
                 }
+            }
+
+            if (!HotkeysConfig.OcrSilentDefaultMigrated)
+            {
+                foreach (TaskSettings taskSettings in HotkeysConfig.Hotkeys.Select(x => x?.TaskSettings))
+                {
+                    if (taskSettings?.CaptureSettings?.OCROptions != null)
+                    {
+                        taskSettings.CaptureSettings.OCROptions.Silent = false;
+                    }
+                }
+
+                HotkeysConfig.OcrSilentDefaultMigrated = true;
+                CleanupHotkeysConfig();
+                HotkeysConfig.Save(HotkeysConfigFilePath);
             }
         }
 

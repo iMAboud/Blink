@@ -45,6 +45,9 @@ namespace ShareX
         // Main window
         public bool FirstTimeMinimizeToTray = true;
 
+        [Browsable(false)]
+        public bool OcrSilentDefaultMigrated { get; set; }
+
         public ApplicationConfig()
         {
             this.ApplyDefaultPropertyValues();

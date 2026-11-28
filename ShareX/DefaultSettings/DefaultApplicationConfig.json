@@ -181,7 +181,7 @@
         "Language": "en-US",
         "ScaleFactor": 2.0,
         "SingleLine": false,
-        "Silent": true,
+        "Silent": false,
         "AutoCopy": true,
         "ServiceLinks": [
           {
@@ -597,5 +597,6 @@
   "DropAlignment": "BottomRight",
   "DropOpacity": 100,
   "DropHoverOpacity": 255,
+  "OcrSilentDefaultMigrated": true,
   "ApplicationVersion": "21.0.0"
 }
