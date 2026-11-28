@@ -1330,12 +1330,6 @@
   <data name="NetworkMonitorWindow_Target" xml:space="preserve">
     <value>Target</value>
   </data>
-  <data name="OCRHelper_Language_unavailable" xml:space="preserve">
-    <value>{0} language is not available in this system for OCR.</value>
-  </data>
-  <data name="OCRHelper_Requires_Windows_version" xml:space="preserve">
-    <value>Optical character recognition is only available with Windows version {0} or newer.</value>
-  </data>
   <data name="OCROptions_Bing" xml:space="preserve">
     <value>Bing</value>
   </data>
@@ -1363,6 +1357,9 @@
   <data name="OCRWindow_Close_after_opening" xml:space="preserve">
     <value>Close after opening</value>
   </data>
+  <data name="OCRWindow_Copied_to_clipboard" xml:space="preserve">
+    <value>Copied to clipboard</value>
+  </data>
   <data name="OCRWindow_Copy_all" xml:space="preserve">
     <value>Copy all</value>
   </data>
@@ -1372,23 +1369,17 @@
   <data name="OCRWindow_Edit_services" xml:space="preserve">
     <value>Edit services</value>
   </data>
-  <data name="OCRWindow_Language" xml:space="preserve">
-    <value>Language</value>
-  </data>
   <data name="OCRWindow_Name" xml:space="preserve">
     <value>Name</value>
   </data>
   <data name="OCRWindow_New" xml:space="preserve">
     <value>New</value>
   </data>
-  <data name="OCRWindow_OCR_help" xml:space="preserve">
-    <value>OCR help</value>
+  <data name="OCRWindow_No_text_found" xml:space="preserve">
+    <value>No text found</value>
   </data>
   <data name="OCRWindow_Open_service" xml:space="preserve">
     <value>Open service...</value>
-  </data>
-  <data name="OCRWindow_Recognition" xml:space="preserve">
-    <value>Recognition</value>
   </data>
   <data name="OCRWindow_Remove" xml:space="preserve">
     <value>Remove</value>
@@ -1398,9 +1389,6 @@
   </data>
   <data name="OCRWindow_Result" xml:space="preserve">
     <value>Result</value>
-  </data>
-  <data name="OCRWindow_Scale_factor" xml:space="preserve">
-    <value>Scale factor</value>
   </data>
   <data name="OCRWindow_Select_a_service" xml:space="preserve">
     <value>Select a service</value>
@@ -1414,8 +1402,8 @@
   <data name="OCRWindow_Select_region" xml:space="preserve">
     <value>Select region...</value>
   </data>
-  <data name="OCRWindow_Services" xml:space="preserve">
-    <value>Services</value>
+  <data name="OCRWindow_Separate_paragraphs" xml:space="preserve">
+    <value>Separate paragraphs</value>
   </data>
   <data name="OCRWindow_ShareX_Optical_character_recognition" xml:space="preserve">
     <value>Blink - Optical character recognition</value>

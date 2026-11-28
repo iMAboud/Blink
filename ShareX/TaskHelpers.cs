@@ -1552,8 +1552,6 @@ namespace ShareX
 
             try
             {
-                OCRHelper.ThrowIfNotSupported();
-
                 if (bmp != null)
                 {
                     if (options.Silent)
@@ -1570,16 +1568,14 @@ namespace ShareX
                         using MemoryStream imageStream = new MemoryStream();
                         bmp.Save(imageStream, ImageFormat.Png);
 
-                        OCRLanguageOption[] languages = OCRHelper.AvailableLanguages;
-
                         string result = await ToolsIntegration.ShowOCRWindowAsync(
                             imageStream.ToArray(),
-                            languages,
                             options,
-                            async (imageData, language, scaleFactor, singleLine) =>
+                            async imageData =>
                             {
-                                using Bitmap source = ImageHelpers.ByteArrayToBitmap(imageData);
-                                return await OCRHelper.OCR(source, language, scaleFactor, singleLine);
+                                using SKBitmap source = SKBitmap.Decode(imageData)
+                                    ?? throw new InvalidDataException("Failed to decode OCR image.");
+                                return await OCRHelper.Recognize(source);
                             },
                             async () =>
                             {
@@ -1592,8 +1588,7 @@ namespace ShareX
                                 using MemoryStream regionStream = new MemoryStream();
                                 region.Save(regionStream, ImageFormat.Png);
                                 return regionStream.ToArray();
-                            },
-                            openHelp: () => URLHelpers.OpenURL(Links.DocsOCR));
+                            });
 
                         if (!string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(filePath))
                         {
@@ -1617,7 +1612,8 @@ namespace ShareX
 
                 OCROptions options = taskSettings.CaptureSettingsReference.OCROptions;
 
-                string result = await OCRHelper.OCR(bmp, options.Language, options.ScaleFactor, options.SingleLine);
+                using SKBitmap skBitmap = GdiBitmapToSkBitmap(bmp);
+                string result = await OCRHelper.OCR(skBitmap, options.SingleLine, options.SeparateParagraphs);
 
                 if (!string.IsNullOrEmpty(result))
                 {

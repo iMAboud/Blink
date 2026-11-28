@@ -3630,24 +3630,6 @@ namespace ShareX.Tools.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} language is not available in this system for OCR..
-        /// </summary>
-        public static string OCRHelper_Language_unavailable {
-            get {
-                return ResourceManager.GetString("OCRHelper_Language_unavailable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Optical character recognition is only available with Windows version {0} or newer..
-        /// </summary>
-        public static string OCRHelper_Requires_Windows_version {
-            get {
-                return ResourceManager.GetString("OCRHelper_Requires_Windows_version", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Bing.
         /// </summary>
         public static string OCROptions_Bing {
@@ -3729,6 +3711,15 @@ namespace ShareX.Tools.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Copied to clipboard.
+        /// </summary>
+        public static string OCRWindow_Copied_to_clipboard {
+            get {
+                return ResourceManager.GetString("OCRWindow_Copied_to_clipboard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Copy all.
         /// </summary>
         public static string OCRWindow_Copy_all {
@@ -3756,15 +3747,6 @@ namespace ShareX.Tools.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Language.
-        /// </summary>
-        public static string OCRWindow_Language {
-            get {
-                return ResourceManager.GetString("OCRWindow_Language", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Name.
         /// </summary>
         public static string OCRWindow_Name {
@@ -3783,11 +3765,11 @@ namespace ShareX.Tools.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to OCR help.
+        ///   Looks up a localized string similar to No text found.
         /// </summary>
-        public static string OCRWindow_OCR_help {
+        public static string OCRWindow_No_text_found {
             get {
-                return ResourceManager.GetString("OCRWindow_OCR_help", resourceCulture);
+                return ResourceManager.GetString("OCRWindow_No_text_found", resourceCulture);
             }
         }
         
@@ -3797,15 +3779,6 @@ namespace ShareX.Tools.Localization {
         public static string OCRWindow_Open_service {
             get {
                 return ResourceManager.GetString("OCRWindow_Open_service", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Recognition.
-        /// </summary>
-        public static string OCRWindow_Recognition {
-            get {
-                return ResourceManager.GetString("OCRWindow_Recognition", resourceCulture);
             }
         }
         
@@ -3833,15 +3806,6 @@ namespace ShareX.Tools.Localization {
         public static string OCRWindow_Result {
             get {
                 return ResourceManager.GetString("OCRWindow_Result", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Scale factor.
-        /// </summary>
-        public static string OCRWindow_Scale_factor {
-            get {
-                return ResourceManager.GetString("OCRWindow_Scale_factor", resourceCulture);
             }
         }
         
@@ -3882,11 +3846,11 @@ namespace ShareX.Tools.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Services.
+        ///   Looks up a localized string similar to Separate paragraphs.
         /// </summary>
-        public static string OCRWindow_Services {
+        public static string OCRWindow_Separate_paragraphs {
             get {
-                return ResourceManager.GetString("OCRWindow_Services", resourceCulture);
+                return ResourceManager.GetString("OCRWindow_Separate_paragraphs", resourceCulture);
             }
         }
         
